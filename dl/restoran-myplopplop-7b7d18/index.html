@@ -46,6 +46,12 @@ ol{padding-left:22px;margin:6px 0} li{margin:6px 0}
   </div>
 </div>
 
+<div class="card">
+  <h2 style="margin:0 0 8px;font-size:1.05rem"><span class="l on" data-l="ht">⭐ Nouvo: QR meni, manje sou plas, plat du jou</span><span class="l" data-l="fr">⭐ Nouveau : menu QR, sur place, plat du jour</span><span class="l" data-l="en">⭐ New: QR menu, dine-in, dish of the day</span></h2>
+  <video id="v2" controls playsinline preload="metadata" poster="p1-poster-ht.jpg"><source id="vs2" src="Restoran-Faz1-HT.mp4" type="video/mp4"></video>
+  <div class="btns"><a class="btn dl" id="dl2" href="Restoran-Faz1-HT.mp4" download>⬇️ <span id="dlt2">Telechaje videyo a</span></a></div>
+</div>
+
 <div class="card l on" data-l="ht">
   <ol>
     <li><b>Enskri:</b> <a href="https://myplopplop.com/merchant/register.html">myplopplop.com/merchant/register.html</a>, kategori "🍽️ Restoran / Manje", foto devan restoran an + pyès idantite → "🏪 Kreye Magazen Mwen".</li>
@@ -54,6 +60,7 @@ ol{padding-left:22px;margin:6px 0} li{margin:6px 0}
     <li><b>Paramèt:</b> "Boutik la ouvè", lè yo, epi "Mwen fè livrezon" (frè livrezon 0 = pri MsouWout).</li>
     <li><b>Kòmand:</b> prepare SÈLMAN lè li make "✅ Peye" → "Aksepte" → "M ap prepare l" → "Li pare — rele chofè a".</li>
     <li>Tape kòd ranmasaj chofè a → "Bay chofè a kòmand lan". Lavant lan parèt nan <b>Bous</b>.</li>
+    <li>⭐ <b>Nouvo:</b> Tablo → "QR Meni" (WhatsApp + kat pou chak tab), "⭐ Plat du jou", "Epuize", "📍 Itilize pozisyon mwen". Kòmand sou plas: "Li pare — sèvi l" → kòd kliyan an.</li>
   </ol>
 </div>
 <div class="card l" data-l="fr">
@@ -64,6 +71,7 @@ ol{padding-left:22px;margin:6px 0} li{margin:6px 0}
     <li><b>Paramètres :</b> « Boutique ouverte », horaires, puis « Je fais la livraison » (frais de livraison 0 = prix MsouWout).</li>
     <li><b>Commandes :</b> préparez SEULEMENT si « ✅ Payé » → « Accepter » → « En préparation » → « Prêt — appeler le livreur ».</li>
     <li>Tapez le code de retrait du livreur → « Remettre au livreur ». La vente apparaît dans <b>Portefeuille</b>.</li>
+    <li>⭐ <b>Nouveau :</b> Tableau de bord → « Menu QR » (WhatsApp + une carte par table), « ⭐ Plat du jour », « Épuisé », « 📍 Utiliser ma position ». Sur place : « Prête — servir » → code du client.</li>
   </ol>
 </div>
 <div class="card l" data-l="en">
@@ -74,6 +82,7 @@ ol{padding-left:22px;margin:6px 0} li{margin:6px 0}
     <li><b>Settings:</b> "Store is open", hours, then "I offer delivery" (delivery fee 0 = MsouWout price).</li>
     <li><b>Orders:</b> prepare ONLY when it says "✅ Paid" → "Accept" → "Preparing" → "Ready — call the driver".</li>
     <li>Type the driver's pickup code → "Hand over to driver". The sale shows in <b>Wallet</b>.</li>
+    <li>⭐ <b>New:</b> Dashboard → "QR menu" (WhatsApp + a card per table), "⭐ Dish of the day", "Sold out", "📍 Use my position". Dine-in: "Ready — serve it" → customer code.</li>
   </ol>
 </div>
 <p class="note l on" data-l="ht">🎬 Videyo a fèt sou yon kopi tès MyPlopPlop: restoran, kliyan ak chofè a se egzanp, e peman an te similye.</p>
@@ -95,6 +104,8 @@ function set(l){
   document.getElementById('dl').href='Restoran-MyPlopPlop-'+U+'.mp4';
   document.getElementById('dlt').textContent=TX[l].dl; document.getElementById('wat').textContent=TX[l].wa;
   document.getElementById('wa').href='https://wa.me/?text='+encodeURIComponent(TX[l].msg+P+'#'+l);
+  var v2=document.getElementById('v2'); v2.pause(); document.getElementById('vs2').src='Restoran-Faz1-'+U+'.mp4'; v2.poster='p1-poster-'+l+'.jpg'; v2.load();
+  document.getElementById('dl2').href='Restoran-Faz1-'+U+'.mp4'; document.getElementById('dlt2').textContent=TX[l].dl;
   document.documentElement.lang=l; if(location.hash!=='#'+l) history.replaceState(null,'','#'+l);
 }
 document.querySelectorAll('.tabs button').forEach(function(b){b.onclick=function(){set(b.getAttribute('data-t'));};});
