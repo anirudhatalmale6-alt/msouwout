@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>MsouWout · Videyo piblisite 90 s (preview)</title>
+<title>MsouWout · Piblisite 90 s · Kreyòl · Français · English</title>
 <style>
 :root{--blue:#00209F;--red:#D21034;--ink:#0F172A;--mut:#5A6B8A;--line:#E2E8F0}
 *{box-sizing:border-box}
@@ -14,6 +14,9 @@ body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;col
 .top h1{margin:6px 0 4px;font-size:1.35rem;line-height:1.2}
 .flag{height:5px;background:linear-gradient(90deg,var(--blue) 50%,var(--red) 50%)}
 main{max-width:600px;margin:0 auto;padding:14px}
+.tabs{display:flex;gap:8px;margin:4px 0 4px}
+.tabs button{flex:1;padding:11px 6px;border-radius:12px;border:2px solid var(--line);background:#fff;font-weight:800;font-size:.95rem;cursor:pointer}
+.tabs button.on{border-color:var(--blue);background:var(--blue);color:#fff}
 .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin:14px 0}
 h2{font-size:1.05rem;margin:0 0 8px}
 video{width:100%;border-radius:14px;background:#000;display:block}
@@ -24,25 +27,37 @@ img{max-width:100%;border-radius:12px}
 </style>
 </head>
 <body>
-<div class="top"><small>MSOUWOUT · PIBLISITE · PREVIEW</small><h1>Videyo 90 segonn · Kreyòl · Lansman Samdi 5 Desanm</h1></div>
+<div class="top"><small>MSOUWOUT · PIBLISITE · PREVIEW 2</small><h1>Videyo piblisite · Lansman Samdi 5 Desanm</h1></div>
 <div class="flag"></div>
 <main>
+<div class="tabs"><button data-t="HT" class="on">🇭🇹 Kreyòl</button><button data-t="FR">🇫🇷 Français</button><button data-t="EN">🇬🇧 English</button></div>
 <div class="card">
   <h2>📱 9:16 · TikTok, Reels, Stories</h2>
-  <video class="v916" controls playsinline preload="metadata" poster="poster-v.jpg"><source src="MsouWout-Ad-9x16.mp4" type="video/mp4"></video>
-  <a class="dl" href="MsouWout-Ad-9x16.mp4" download>⬇️ Telechaje 9:16</a>
+  <video id="vv" class="v916" controls playsinline preload="metadata" poster="poster-v.jpg"><source id="vvs" src="MsouWout-Ad-HT-9x16.mp4" type="video/mp4"></video>
+  <a class="dl" id="dv" href="MsouWout-Ad-HT-9x16.mp4" download>⬇️ 9:16</a>
 </div>
 <div class="card">
   <h2>⬛ 1:1 · Facebook / Instagram feed</h2>
-  <video controls playsinline preload="metadata" poster="poster-s.jpg"><source src="MsouWout-Ad-1x1.mp4" type="video/mp4"></video>
-  <a class="dl" href="MsouWout-Ad-1x1.mp4" download>⬇️ Telechaje 1:1</a>
+  <video id="vs" controls playsinline preload="metadata" poster="poster-s.jpg"><source id="vss" src="MsouWout-Ad-HT-1x1.mp4" type="video/mp4"></video>
+  <a class="dl" id="ds" href="MsouWout-Ad-HT-1x1.mp4" download>⬇️ 1:1</a>
 </div>
 <div class="card">
-  <h2>🖼️ Afich la ak "SAMDI 5 DESANM 2026"</h2>
-  <img src="MsouWout-poster-samdi-5-desanm.jpg" alt="Afich lansman MsouWout Samdi 5 Desanm 2026">
-  <a class="dl" href="MsouWout-poster-samdi-5-desanm.jpg" download>⬇️ Telechaje afich la</a>
+  <h2>🖼️ Afich "SAMDI 5 DESANM 2026"</h2>
+  <img src="MsouWout-poster-samdi-5-desanm.jpg" alt="MsouWout Samdi 5 Desanm 2026">
+  <a class="dl" href="MsouWout-poster-samdi-5-desanm.jpg" download>⬇️ Afich / Poster</a>
 </div>
-<p class="note">Ekran yo se vrè ekran MsouWout, MyPlopPlop ak Tikè Lakay, anrejistre sou yon kopi tès (non, telefòn ak peman yo se egzanp). Vwa Kreyòl la se menm vwa tutorial Tikè Lakay yo.</p>
+<p class="note">Ekran yo se vrè ekran MsouWout, MyPlopPlop ak Tikè Lakay, sou yon kopi tès (non, telefòn ak peman yo se egzanp). · Real app screens, recorded on a test copy (names, phones and payments are examples).</p>
 </main>
+<script>
+function set(L){
+  if(['HT','FR','EN'].indexOf(L)<0) L='HT';
+  document.querySelectorAll('.tabs button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-t')===L);});
+  [['vv','vvs','dv','9x16'],['vs','vss','ds','1x1']].forEach(function(a){
+    var v=document.getElementById(a[0]),f='MsouWout-Ad-'+L+'-'+a[3]+'.mp4'; v.pause(); document.getElementById(a[1]).src=f; v.load(); document.getElementById(a[2]).href=f;});
+  document.documentElement.lang=L.toLowerCase(); history.replaceState(null,'','#'+L.toLowerCase());
+}
+document.querySelectorAll('.tabs button').forEach(function(b){b.onclick=function(){set(b.getAttribute('data-t'));};});
+set((location.hash||'#ht').slice(1).toUpperCase());
+</script>
 </body>
 </html>
