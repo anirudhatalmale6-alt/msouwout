@@ -1,4 +1,4 @@
-const CACHE_NAME = 'msouwout-v67';
+const CACHE_NAME = 'msouwout-v68';
 const ASSETS = [
   '/',
   '/index.html',

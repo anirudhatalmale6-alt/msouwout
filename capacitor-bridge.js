@@ -65,6 +65,8 @@
   // Handle hardware back button on Android
   if (Capacitor.Plugins.App) {
     Capacitor.Plugins.App.addListener('backButton', function(data) {
+      /* 10 Dec 2026: inside MsouWout, BACK first walks back screen by screen to Akèy (index.html mswBack) */
+      try { if (window.mswBack) { if (window.mswBack()) return; Capacitor.Plugins.App.minimizeApp(); return; } } catch (e) {}
       if (window.history.length > 1) {
         window.history.back();
       } else {
