@@ -495,7 +495,7 @@ a{text-decoration:none;color:inherit}
 }
 /* INSTALL BANNER */
 .install-overlay{
-  display:none;position:fixed;inset:0;z-index:10000;
+  display:none;position:fixed;top:0;right:0;bottom:0;left:0;inset:0;z-index:10000;
   background:rgba(0,0,0,.6);backdrop-filter:blur(4px);
   align-items:flex-end;justify-content:center;
   animation:fadeIn .3s ease;
@@ -815,7 +815,7 @@ body.capacitor-native input,body.capacitor-native textarea{-webkit-user-select:t
       <span class="ht-ar">›</span>
     </a>
     <!-- 9 Dec 2026 (Jeffery): TouPaTou, 6th service, between EVÈNMAN and LAJANMAKER MULTISERVICE -->
-    <a class="home-tile ht-tp" href="https://haitibiznis.com/reservations.html?from=msouwout">
+    <a class="home-tile ht-tp" href="https://haitibiznis.com/toupatou/?from=msouwout">
       <span class="ht-ic">✈️</span>
       <span class="ht-tx"><b data-i18n="home_tp">TOUPATOU</b><span data-i18n="home_tp_sub">Vòl, otèl, vwayaj ak rezèvasyon. Tout yon sèl kote.</span></span>
       <span class="ht-ar">›</span>
@@ -1301,7 +1301,7 @@ body.capacitor-native input,body.capacitor-native textarea{-webkit-user-select:t
     <a href="https://haitibiznis.com/prolakay.html" style="color:rgba(255,255,255,.4);font-size:.68rem;font-weight:600;padding:3px 10px;border-radius:100px;border:1px solid rgba(255,255,255,.08)">Pwofesyonèl Lakay</a>
     <a href="https://haitibiznis.com/ecosystem-admin.html" style="color:rgba(255,255,255,.15);font-size:.62rem;font-weight:600;padding:3px 10px;border-radius:100px;border:1px solid rgba(255,255,255,.05)">Admin</a>
   </div>
-  <div style="font-size:.64rem;color:rgba(255,255,255,.2)">&copy; 2026 HaitiBiznis Ecosystem <!-- So a "it is not working" report can be answered with "which build are you on" instead of a guess. --><span id="buildVer">v37</span></div>
+  <div style="font-size:.64rem;color:rgba(255,255,255,.2)">&copy; 2026 HaitiBiznis Ecosystem <!-- So a "it is not working" report can be answered with "which build are you on" instead of a guess. --><span id="buildVer">v38</span></div>
 </footer>
 
 <!-- KOUTYE STICKY BAR -->
@@ -1773,6 +1773,7 @@ var T={
     fare_fixed:'Pri kous la',
     fare_fixed_note:'Se egzakteman pri sa a chofè a ap wè',
     fare_unknown_msg:'Nou pa jwenn adrès sa a sou kat la, kidonk nou pa ka kalkile pri a. Chwazi adrès la nan lis la ki parèt anba kaz la pou nou ka ba ou pri egzak la.',
+    order_fail_wa:'Gen yon pwoblèm ak telefòn sa a pou voye kòmand lan. Peze OK pou n fè kòmand lan pa WhatsApp kounye a.',
     fare_many_msg:'Gen plizyè kote ki rele "{name}". Nou pa ka devine kilès ou vle, kidonk nou pa kalkile pri a. Chwazi bon an nan lis la anba kaz la.',
     phone_label:'NIMEWO POU KONTAKTE OU',
     ph_phone:'+509 37 12 3456',
@@ -1920,6 +1921,7 @@ var T={
     fare_fixed:'Prix de la course',
     fare_fixed_note:"C'est exactement ce prix que le chauffeur voit",
     fare_unknown_msg:"Nous n'avons pas trouvé cette adresse sur la carte, donc nous ne pouvons pas calculer le prix. Choisissez l'adresse dans la liste qui apparaît sous le champ pour obtenir le prix exact.",
+    order_fail_wa:"Un problème empêche ce téléphone d'envoyer la commande. Appuyez sur OK pour commander par WhatsApp maintenant.",
     fare_many_msg:"Plusieurs endroits s'appellent « {name} ». Nous ne pouvons pas deviner lequel vous voulez, donc nous ne calculons pas le prix. Choisissez le bon dans la liste sous le champ.",
     phone_label:'NUMÉRO DE CONTACT',
     ph_phone:'+509 37 12 3456',
@@ -2067,6 +2069,7 @@ var T={
     fare_fixed:'Ride price',
     fare_fixed_note:'This is exactly the price the driver is shown',
     fare_unknown_msg:'We could not find this address on the map, so we cannot work out the price. Pick the address from the list under the box and we will give you the exact price.',
+    order_fail_wa:'Something stopped this phone from sending the order. Press OK to order through WhatsApp now.',
     fare_many_msg:'Several places are called "{name}". We cannot guess which one you mean, so we have not worked out the price. Pick the right one from the list under the box.',
     phone_label:'CONTACT NUMBER',
     ph_phone:'+509 37 12 3456',
@@ -2214,6 +2217,7 @@ var T={
     fare_fixed:'Precio del viaje',
     fare_fixed_note:'Es exactamente el precio que ve el conductor',
     fare_unknown_msg:'No encontramos esta dirección en el mapa, así que no podemos calcular el precio. Elija la dirección en la lista bajo el campo y le daremos el precio exacto.',
+    order_fail_wa:'Algo impidió que este teléfono enviara el pedido. Pulse OK para pedir por WhatsApp ahora.',
     fare_many_msg:'Varios lugares se llaman «{name}». No podemos adivinar cuál quiere, así que no calculamos el precio. Elija el correcto en la lista bajo el campo.',
     phone_label:'NÚMERO DE CONTACTO',
     ph_phone:'+509 37 12 3456',
@@ -3459,6 +3463,18 @@ function rideConfirm(){
 
     ov.classList.add('show');
     document.body.style.overflow='hidden';
+    /* An iPhone that cannot show the sheet (or shows it off-screen) must not leave her tapping a dead
+       button: check it is really visible, else ask with the phone's own dialog - same question, same price. */
+    setTimeout(function(){
+      if(!_cfResolve) return;
+      var sh=ov.querySelector('.install-sheet'), r=sh&&sh.getBoundingClientRect(), vh=window.innerHeight||document.documentElement.clientHeight;
+      var visible=r && r.height>40 && r.bottom>40 && r.top<vh-40 && getComputedStyle(ov).display!=='none';
+      if(!visible){
+        try{ localStorage.setItem('msw_last_err','confirm sheet not visible | '+JSON.stringify(r?{t:Math.round(r.top),b:Math.round(r.bottom),h:Math.round(r.height)}:null)+' vh='+vh+' | '+navigator.userAgent.slice(0,120)); }catch(_){}
+        var ok=window.confirm(t('cf_title')+'\n\n🟢 '+pick+'\n🔴 '+drop+'\n\n'+document.getElementById('cfFare').textContent);
+        confirmAnswer(ok);
+      }
+    },450);
   });
 }
 
@@ -3501,17 +3517,34 @@ document.addEventListener('keydown',function(e){
   if(e.key==='Escape'&&_cfResolve) confirmAnswer(false);
 });
 
+/* 10 Dec 2026 - Jeffery: "This person tried to order a ride but the button didnt work! He has an iPhone".
+   The flow passes in an iPhone browser here, so whatever stopped it on that phone is unknown. What is known:
+   every exit from these functions was SILENT. Now no tap on MANDE CHOFÈ can end in nothing - it either
+   opens the confirmation, says what is missing, or offers WhatsApp - and the error is kept for us
+   (localStorage msw_last_err, shown under the build number). */
+function rideFail(e){
+  var msg=String((e&&(e.message||e))||'error').slice(0,160);
+  try{ localStorage.setItem('msw_last_err', msg+' | '+new Date().toISOString()+' | '+navigator.userAgent.slice(0,120)); }catch(_){}
+  try{ var bv=document.getElementById('buildVer'); if(bv) bv.title=msg; }catch(_){}
+  try{ if(window.confirm(t('order_fail_wa'))) contactWhatsApp(); }catch(_){}
+}
 function submitRide(){
-  /* Second line of defence. The button is disabled without a distance, but a
-     stale tap or a resumed page must not slip an invented fare through. */
-  if(_rideDistanceKm==null||!_lastRideFare){ syncOrderBtn(); return; }
-  /* ⛔ BEFORE either path below - the signed-up one and the sign-up one - so
-     there is no way to reach a driver without passing through it. */
-  rideConfirm().then(function(ok){ if(ok) submitRideConfirmed(); });
+  try{
+    /* Second line of defence. The button is disabled without a distance, but a
+       stale tap or a resumed page must not slip an invented fare through. */
+    if(_rideDistanceKm==null||!_lastRideFare){
+      syncOrderBtn();
+      alert(window._mwAmbig ? t('fare_many_msg').replace('{name}',window._mwAmbig.name).replace('{n}',window._mwAmbig.count) : t('fare_unknown_msg'));
+      return;
+    }
+    /* ⛔ BEFORE either path below - the signed-up one and the sign-up one - so
+       there is no way to reach a driver without passing through it. */
+    rideConfirm().then(function(ok){ if(ok){ try{ submitRideConfirmed(); }catch(e){ rideFail(e); } } }, rideFail);
+  }catch(e){ rideFail(e); }
 }
 
 function submitRideConfirmed(){
-  if(_rideDistanceKm==null||!_lastRideFare){ syncOrderBtn(); return; }
+  if(_rideDistanceKm==null||!_lastRideFare){ syncOrderBtn(); alert(t('fare_unknown_msg')); return; }
   var userSignedUp=localStorage.getItem('msw_user_name');
   if(userSignedUp){
     doSubmitRide(userSignedUp,localStorage.getItem('msw_phone')||document.getElementById('rPhone').value.trim());
