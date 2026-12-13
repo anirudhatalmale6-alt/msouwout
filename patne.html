@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ht">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>MsouWout — Tablo patnè</title>
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<script src="js/qrcode-generator.js"></script>
+<style>
+/* A partner's OWN dashboard (car wash, radio, influencer...) - Dec 2026. Opened by the secret key in
+   its private link (?t=...), shows only its own numbers. Amounts, never the rate. */
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{--blue:#00209F;--red:#D21034;--ink:#0F172A;--muted:#64748B;--line:#E2E8F0;--green:#16A34A}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:#F1F5F9;color:var(--ink)}
+.top{background:var(--blue);color:#fff;padding:18px 16px 46px}
+.top .w{display:flex;align-items:center;gap:12px}
+.top img{width:46px;height:46px;border-radius:12px;background:#fff}
+.top b{font-size:1.2rem;font-weight:900;display:block}.top small{opacity:.85;font-size:.8rem}
+.w{max-width:620px;margin:0 auto;padding:0 16px}
+.card{background:#fff;border-radius:18px;padding:18px;box-shadow:0 8px 24px rgba(15,23,42,.08);margin-bottom:14px}
+.lift{margin-top:-30px}
+.name{font-size:1.3rem;font-weight:900}.type{font-size:.78rem;color:var(--blue);font-weight:800}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.st{background:#F8FAFC;border-radius:14px;padding:12px}
+.st b{display:block;font-size:1.45rem;font-weight:900}.st span{font-size:.76rem;color:var(--muted);font-weight:700}
+.st.money b{color:var(--green)}
+.qr{display:flex;gap:14px;align-items:center}
+.qr #q{width:132px;height:132px;flex:0 0 auto}.qr #q img{width:100%;height:100%}
+.qr a{word-break:break-all;font-size:.82rem;color:var(--blue);font-weight:700}
+.badge{display:inline-block;background:#FEF3C7;color:#92400E;border-radius:99px;font-size:.74rem;font-weight:800;padding:4px 10px;margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:.85rem}td,th{padding:8px 4px;border-bottom:1px solid var(--line);text-align:left}
+th{font-size:.72rem;color:var(--muted)}
+.hint{font-size:.78rem;color:var(--muted);line-height:1.5;margin-top:8px}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div class="top"><div class="w"><img src="assets/msouwout-logo.jpg" alt=""><div><b>MsouWout</b><small>Tablo patnè · Partner dashboard</small></div></div></div>
+<div class="w">
+  <div class="card lift" id="loading">Ap chaje… / Loading…</div>
+  <div class="card lift hide" id="bad"><b>Lyen sa a pa valab.</b><p class="hint">This link is not valid. Mande MsouWout yon nouvo lyen.</p></div>
+  <div id="main" class="hide">
+    <div class="card lift">
+      <div class="type" id="type"></div>
+      <div class="name" id="name"></div>
+      <div id="disc"></div>
+      <div class="grid">
+        <div class="st"><b id="nDrivers">0</b><span>Chofè enskri · Drivers</span></div>
+        <div class="st"><b id="nPax">0</b><span>Pasaje enskri · Passengers</span></div>
+        <div class="st"><b id="nRides">0</b><span>Kous fini e peye · Paid rides</span></div>
+        <div class="st"><b id="nFirst">0</b><span>Premye kous ak rabè · First rides</span></div>
+        <div class="st money"><b id="nOwed">0</b><span>Komisyon pou peye (HTG) · Owed</span></div>
+        <div class="st money"><b id="nPaid">0</b><span>Komisyon deja peye (HTG) · Paid</span></div>
+      </div>
+      <p class="hint" id="discLine"></p>
+    </div>
+    <div class="card">
+      <b>📲 QR ou · Your QR</b>
+      <div class="qr" style="margin-top:10px"><div id="q"></div><div><a id="link" target="_blank" rel="noopener"></a><p class="hint">Moun ki eskane l ka mande yon kous oswa enskri kòm chofè. Se ou ki resevwa kredi a pou 12 mwa.<br>People who scan it can book a ride or sign up as a driver. You get the credit for 12 months.</p></div></div>
+    </div>
+    <div class="card">
+      <b>💸 Peman · Payouts</b>
+      <table><thead><tr><th>Referans</th><th>Montan</th><th>Eta</th><th>Dat</th></tr></thead><tbody id="pay"></tbody></table>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  'use strict';
+  var API = 'https://msouwout-backend.onrender.com';
+  var TYPES = { car_wash: 'Lavaj machin · Car wash', radio: 'Radyo · Radio', tv: 'Televizyon · TV', podcast: 'Podcast', digital_media: 'Medya dijital · Digital media', influencer: 'Enfliyansè · Influencer', business: 'Patnè · Partner' };
+  var ST = { pending_approval: 'Ap tann apwobasyon', approved: 'Apwouve', paid: 'Peye ✅', cancelled: 'Anile' };
+  function $(id){ return document.getElementById(id); }
+  function esc(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function money(n){ return (Math.round(Number(n || 0) * 100) / 100).toLocaleString('fr-HT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  var tok = new URLSearchParams(location.search).get('t') || '';
+  if (tok.length < 20) { $('loading').classList.add('hide'); $('bad').classList.remove('hide'); return; }
+  fetch(API + '/api/partners/dashboard/' + encodeURIComponent(tok)).then(function(r){ if (!r.ok) throw new Error('x'); return r.json(); }).then(function(d){
+    var n = d.numbers || {};
+    $('type').textContent = TYPES[d.type] || ''; $('name').textContent = d.name + ' · ' + d.code;
+    if (!d.active) $('disc').innerHTML = '<span class="badge">Pa aktif pou kounye a · Inactive</span>';
+    else if (d.discount_on) $('disc').innerHTML = '<span class="badge">🎁 ' + d.discount_pct + '% rabè sou premye kous pou moun ou voye yo</span>';
+    $('nDrivers').textContent = n.drivers || 0; $('nPax').textContent = n.passengers || 0; $('nRides').textContent = n.rides || 0;
+    $('nFirst').textContent = n.first_rides || 0; $('nOwed').textContent = money(n.commission_owed); $('nPaid').textContent = money(n.commission_paid);
+    $('discLine').textContent = n.discounts ? ('MsouWout bay moun ou voye yo ' + n.discounts + ' HTG rabè sou premye kous yo.') : '';
+    $('link').textContent = d.link; $('link').href = d.link;
+    try { var qr = qrcode(0, 'M'); qr.addData(d.link); qr.make(); $('q').innerHTML = qr.createImgTag(5, 4); } catch(e){}
+    var pays = n.payouts || [];
+    $('pay').innerHTML = pays.length ? pays.map(function(p){ return '<tr><td>' + esc(p.reference) + '</td><td>' + esc(p.amount) + ' HTG</td><td>' + esc(ST[p.status] || p.status) + '</td><td>' + esc(String(p.paid_at || p.created_at || '').slice(0, 10)) + '</td></tr>'; }).join('')
+      : '<tr><td colspan="4" class="hint">Pa gen peman ankò · No payouts yet</td></tr>';
+    $('loading').classList.add('hide'); $('main').classList.remove('hide');
+  }).catch(function(){ $('loading').classList.add('hide'); $('bad').classList.remove('hide'); });
+})();
+</script>
+</body>
+</html>

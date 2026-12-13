@@ -2187,7 +2187,10 @@ function renderIncoming(rides){
       +'<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">'
         +'<div style="font-weight:900;font-size:15px">'+esc(r.customer_name||'Kliyan')+'</div>'
         +'<div style="font-weight:900;color:#16A34A;white-space:nowrap">'+(r.driver_earning||0)+' HTG</div></div>'
-      +'<div style="font-size:12.5px;color:#64748B;margin-top:2px">'+esc(vMap[(r.ride_type||'').toLowerCase()]||r.ride_type||'')
+      +'<div style="font-size:12.5px;color:#64748B;margin-top:2px">'
+        /* Dec 2026: a Premium / Blende ride says so (only drivers approved for it ever see one), and A/C is shown */
+        +(r.ride_category==='premium'?'<b style="color:#1D3557">&#128665; PREMIUM</b>':r.ride_category==='blende'?'<b style="color:#b8860b">&#128737;&#65039; BLENDE</b>':esc(vMap[(r.ride_type||'').toLowerCase()]||r.ride_type||''))
+        +(r.ac_requested?' · &#10052;&#65039; A/C':'')
         +(r.distance_km?(' · '+r.distance_km+' km'):'')+'</div>'
       +'<div style="margin-top:8px;font-size:14px;line-height:1.5">'
         +'<div>&#128994; '+esc(r.pickup_address||'—')

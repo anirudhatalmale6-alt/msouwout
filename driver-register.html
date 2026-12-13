@@ -735,6 +735,11 @@ document.getElementById('submitBtn').addEventListener('click', function(){
     license_number: licnum,
     oavct_number: oavct, oavct_expiry: val('oavctExp'), oavct_assist: assist,
     referral_partner: val('referral') || '',
+    /* Dec 2026: the partner whose QR brought him (car wash, radio...) - from the link, or kept by the QR page
+       on this phone for 30 days. Only a hint: the server checks it is a real, active partner. */
+    partner_hint: (function(){ var u = new URLSearchParams(location.search).get('partner') || '';
+      if (u) return u; try { var m = JSON.parse(localStorage.getItem('mw_partner') || 'null');
+        if (m && m.code && Date.now() - m.at < 30 * 86400000) return m.code; } catch(e){} return ''; })(),
     preferred_service: (document.querySelector('input[name="svc"]:checked')||{}).value || 'both',
     /* Sent even when the live check could not run: the server checks it
        again against the Ajan engine and keeps the driver either way. */
@@ -965,7 +970,21 @@ setLang(currentLang);
         } else if(x.status === 409){
           window._ajanState = 'off'; say(tr('ajan_off'), '#b45309');
         } else {
-          window._ajanState = 'bad'; say(tr('ajan_bad'), '#b45309');
+          /* Dec 2026: not an Ajan - maybe a PARTNER's code (car wash, radio...). Then it is accepted, the
+             partner is selected as "who referred you", and the server links him to it. */
+          return fetch(API_BASE + '/api/partners/public/' + encodeURIComponent(code.toUpperCase().replace(/[^A-Z0-9-]/g, '')))
+            .then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; })
+            .then(function(pp){
+              if(mine !== seq) return;
+              if(pp && pp.code){
+                window._ajan = null; window._ajanState = 'partner';
+                say('✅ ' + pp.name, '#15803d');
+                var sel = document.getElementById('referral');
+                if(sel){ var found = false;
+                  for(var i = 0; i < sel.options.length; i++){ if(sel.options[i].value === pp.code){ sel.selectedIndex = i; found = true; break; } }
+                  if(!found){ var o = document.createElement('option'); o.value = pp.code; o.textContent = pp.name; o.setAttribute('data-partner', ''); sel.appendChild(o); sel.value = pp.code; } }
+              } else { window._ajanState = 'bad'; say(tr('ajan_bad'), '#b45309'); }
+            });
         }
       })
       .catch(function(){ if(mine === seq){ window._ajanState = 'net'; say(tr('ajan_net')); } })

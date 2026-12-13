@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ht">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MsouWout — Kous an sekirite</title>
+<meta name="description" content="MsouWout: kous moto ak machin an sekirite, Pwoteksyon DASH sou chak kous.">
+<meta property="og:title" content="MsouWout — Kous an sekirite">
+<meta property="og:image" content="https://msouwout.com/assets/og-msouwout.jpg">
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="../assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* The page behind every partner's QR (car wash, radio, TV, podcast, influencer...) - Dec 2026.
+   One QR, two doors: a ride or driving. The partner's code follows either way; for a ride the
+   passenger's NUMBER is linked on the server, so installing the app later keeps the link.
+   The partner's commission is never shown here. */
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{--blue:#00209F;--red:#D21034;--ink:#0F172A;--muted:#64748B;--line:#E2E8F0;--green:#16A34A}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:linear-gradient(180deg,#00209F 0,#00209F 210px,#F1F5F9 210px);color:var(--ink);min-height:100vh}
+.w{max-width:460px;margin:0 auto;padding:18px 16px 40px}
+.langs{display:flex;justify-content:flex-end;gap:6px;margin-bottom:10px}
+.langs button{background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:99px;padding:5px 10px;font-weight:700;font-size:.75rem;cursor:pointer}
+.langs button.on{background:#fff;color:var(--blue)}
+.brand{display:flex;align-items:center;gap:12px;color:#fff;margin-bottom:16px}
+.brand img{width:54px;height:54px;border-radius:14px;background:#fff;object-fit:cover}
+.brand b{font-size:1.4rem;font-weight:900;letter-spacing:-.02em}.brand small{display:block;opacity:.85;font-size:.8rem}
+.card{background:#fff;border-radius:20px;padding:20px;box-shadow:0 10px 30px rgba(15,23,42,.12);margin-bottom:14px}
+.via{font-size:.8rem;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.pname{font-size:1.35rem;font-weight:900;margin-top:2px}
+.ptype{display:inline-block;margin-top:6px;font-size:.7rem;font-weight:800;color:var(--blue);background:#EEF2FF;border-radius:99px;padding:3px 10px}
+.gift{margin-top:14px;background:linear-gradient(135deg,#FEF3C7,#FDE68A);border:2px solid #F59E0B;border-radius:16px;padding:14px;display:flex;gap:12px;align-items:center}
+.gift .g{font-size:2rem}.gift b{font-size:1.05rem;display:block}.gift span{font-size:.8rem;color:#78350F}
+.big{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:2px solid var(--line);background:#fff;border-radius:18px;padding:16px;margin-top:12px;cursor:pointer;font-family:inherit}
+.big .i{font-size:2rem;width:52px;height:52px;border-radius:14px;display:grid;place-items:center;flex:0 0 auto}
+.big b{font-size:1.05rem;display:block}.big span{font-size:.82rem;color:var(--muted)}
+.big.ride .i{background:#EEF2FF}.big.drive .i{background:#FEF2F2}
+.big:active{transform:scale(.99)}
+label{display:block;font-size:.82rem;font-weight:800;color:var(--muted);margin:14px 0 6px}
+.ph{display:flex;border:2px solid var(--line);border-radius:14px;overflow:hidden}
+.ph span{padding:14px 12px;background:#F8FAFC;font-weight:800;color:var(--muted)}
+.ph input{flex:1;border:0;padding:14px 12px;font-size:1.1rem;font-family:inherit;outline:none;min-width:0}
+.go{width:100%;margin-top:14px;min-height:54px;border:0;border-radius:14px;background:var(--blue);color:#fff;font-weight:900;font-size:1.05rem;font-family:inherit;cursor:pointer}
+.go:disabled{opacity:.6}
+.msg{margin-top:10px;font-size:.88rem;font-weight:700}
+.msg.err{color:var(--red)}.msg.ok{color:var(--green)}
+.trust{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;font-size:.72rem;font-weight:700;color:var(--muted)}
+.trust div{background:#fff;border-radius:14px;padding:10px 6px}
+.trust i{font-style:normal;font-size:1.3rem;display:block;margin-bottom:2px}
+.hide{display:none}
+.bad{text-align:center;padding:30px 10px}
+</style>
+</head>
+<body>
+<div class="w">
+  <div class="langs" id="langs"><button data-l="ht">Kreyòl</button><button data-l="fr">Français</button><button data-l="en">English</button><button data-l="es">Español</button></div>
+  <div class="brand"><img src="../assets/msouwout-logo.jpg" alt="MsouWout"><div><b>MsouWout</b><small data-t="tag">Kous an sekirite · Pwoteksyon DASH</small></div></div>
+
+  <div class="card" id="loading"><p data-t="loading">Ap chaje…</p></div>
+  <div class="card hide bad" id="bad"><p style="font-size:2rem">🔎</p><p data-t="bad" style="font-weight:800;margin-top:6px">Kòd sa a pa aktif.</p><a href="../index.html" class="go" style="display:grid;place-items:center;text-decoration:none" data-t="open_app">Ouvri MsouWout</a></div>
+
+  <div id="main" class="hide">
+    <div class="card">
+      <div class="via" data-t="via">Ou vini pa</div>
+      <div class="pname" id="pname"></div>
+      <div class="ptype" id="ptype"></div>
+      <div class="gift hide" id="gift"><div class="g">🎁</div><div><b id="giftT"></b><span data-t="gift_s">Sou premye kous ou fini. Pa sou DASH.</span></div></div>
+
+      <button class="big ride" id="bRide"><div class="i">🛵</div><div><b data-t="ride">Mwen vle yon kous</b><span data-t="ride_s">Moto oswa machin, kounye a oswa pita</span></div></button>
+      <div id="rideBox" class="hide">
+        <label for="phone" data-t="phone_l">Nimewo telefòn ou</label>
+        <div class="ph"><span>+509</span><input id="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="3700 0000" maxlength="12"></div>
+        <button class="go" id="go" data-t="go">Kontinye</button>
+        <div class="msg" id="msg"></div>
+      </div>
+      <button class="big drive" id="bDrive"><div class="i">🧑‍✈️</div><div><b data-t="drive">Mwen vle vin chofè</b><span data-t="drive_s">Ak moto oswa machin ou. Enskripsyon gratis.</span></div></button>
+    </div>
+    <div class="trust"><div><i>🛡️</i><span data-t="t1">Pwoteksyon DASH</span></div><div><i>✅</i><span data-t="t2">Chofè verifye</span></div><div><i>🆘</i><span data-t="t3">Bouton SOS</span></div></div>
+  </div>
+</div>
+<script>
+(function(){
+  'use strict';
+  var API = 'https://msouwout-backend.onrender.com';
+  var T = {
+    ht: { tag:'Kous an sekirite · Pwoteksyon DASH', loading:'Ap chaje…', bad:'Kòd sa a pa aktif.', open_app:'Ouvri MsouWout', via:'Ou vini pa',
+      gift:'{p}% rabè sou premye kous ou', gift_s:'Sou premye kous ou fini. Pa sou DASH.', ride:'Mwen vle yon kous', ride_s:'Moto oswa machin, kounye a oswa pita',
+      phone_l:'Nimewo telefòn ou', go:'Kontinye', drive:'Mwen vle vin chofè', drive_s:'Ak moto oswa machin ou. Enskripsyon gratis.',
+      t1:'Pwoteksyon DASH', t2:'Chofè verifye', t3:'Bouton SOS', bad_phone:'Mete 8 chif nimewo ou a.', net:'Koneksyon an pa bon. Eseye ankò.',
+      linked:'✅ Nimewo ou anrejistre.', linked_gift:'✅ Rabè {p}% ou a ap tann ou sou premye kous la.', already:'✅ Nimewo ou te deja anrejistre.', not_new:'Nimewo sa a te deja fè kous sou MsouWout. Ou ka kontinye!',
+      types:{car_wash:'Lavaj machin',radio:'Radyo',tv:'Televizyon',podcast:'Podcast',digital_media:'Medya dijital',influencer:'Enfliyansè',business:'Patnè MsouWout'} },
+    fr: { tag:'Courses sécurisées · Protection DASH', loading:'Chargement…', bad:'Ce code n’est pas actif.', open_app:'Ouvrir MsouWout', via:'Vous venez de la part de',
+      gift:'{p}% de réduction sur votre première course', gift_s:'Sur votre première course terminée. Pas sur DASH.', ride:'Je veux une course', ride_s:'Moto ou voiture, maintenant ou plus tard',
+      phone_l:'Votre numéro de téléphone', go:'Continuer', drive:'Je veux devenir chauffeur', drive_s:'Avec votre moto ou voiture. Inscription gratuite.',
+      t1:'Protection DASH', t2:'Chauffeurs vérifiés', t3:'Bouton SOS', bad_phone:'Entrez les 8 chiffres de votre numéro.', net:'Connexion faible. Réessayez.',
+      linked:'✅ Votre numéro est enregistré.', linked_gift:'✅ Votre réduction de {p}% vous attend sur la première course.', already:'✅ Votre numéro était déjà enregistré.', not_new:'Ce numéro a déjà fait des courses sur MsouWout. Vous pouvez continuer !',
+      types:{car_wash:'Lavage auto',radio:'Radio',tv:'Télévision',podcast:'Podcast',digital_media:'Média numérique',influencer:'Influenceur',business:'Partenaire MsouWout'} },
+    en: { tag:'Safe rides · DASH Protection', loading:'Loading…', bad:'This code is not active.', open_app:'Open MsouWout', via:'You came from',
+      gift:'{p}% off your first ride', gift_s:'On your first completed ride. Not on DASH.', ride:'I want a ride', ride_s:'Moto or car, now or later',
+      phone_l:'Your phone number', go:'Continue', drive:'I want to drive', drive_s:'With your moto or car. Free sign-up.',
+      t1:'DASH Protection', t2:'Verified drivers', t3:'SOS button', bad_phone:'Enter the 8 digits of your number.', net:'Weak connection. Please try again.',
+      linked:'✅ Your number is registered.', linked_gift:'✅ Your {p}% discount is waiting on your first ride.', already:'✅ Your number was already registered.', not_new:'This number has already ridden with MsouWout. You can continue!',
+      types:{car_wash:'Car wash',radio:'Radio',tv:'TV',podcast:'Podcast',digital_media:'Digital media',influencer:'Influencer',business:'MsouWout partner'} },
+    es: { tag:'Viajes seguros · Protección DASH', loading:'Cargando…', bad:'Este código no está activo.', open_app:'Abrir MsouWout', via:'Vienes de parte de',
+      gift:'{p}% de descuento en tu primer viaje', gift_s:'En tu primer viaje completado. No en DASH.', ride:'Quiero un viaje', ride_s:'Moto o carro, ahora o más tarde',
+      phone_l:'Tu número de teléfono', go:'Continuar', drive:'Quiero ser conductor', drive_s:'Con tu moto o carro. Registro gratis.',
+      t1:'Protección DASH', t2:'Conductores verificados', t3:'Botón SOS', bad_phone:'Escribe los 8 dígitos de tu número.', net:'Conexión débil. Inténtalo de nuevo.',
+      linked:'✅ Tu número está registrado.', linked_gift:'✅ Tu descuento de {p}% te espera en el primer viaje.', already:'✅ Tu número ya estaba registrado.', not_new:'Este número ya viajó con MsouWout. ¡Puedes continuar!',
+      types:{car_wash:'Lavado de autos',radio:'Radio',tv:'Televisión',podcast:'Podcast',digital_media:'Medio digital',influencer:'Influencer',business:'Socio MsouWout'} }
+  };
+  var lang = 'ht';
+  try { lang = localStorage.getItem('msw_lang') || (navigator.language || 'ht').slice(0, 2); } catch(e){}
+  if (!T[lang]) lang = 'ht';
+  var P = null;
+  function $(id){ return document.getElementById(id); }
+  function t(k){ return (T[lang] && T[lang][k]) || T.ht[k] || ''; }
+  function paint(){
+    document.documentElement.lang = lang;
+    document.querySelectorAll('[data-t]').forEach(function(el){ el.textContent = t(el.getAttribute('data-t')); });
+    document.querySelectorAll('#langs button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-l') === lang); });
+    if (P) { $('ptype').textContent = (T[lang].types || T.ht.types)[P.type] || ''; if (P.discount_pct > 0) $('giftT').textContent = t('gift').replace('{p}', P.discount_pct); }
+  }
+  document.querySelectorAll('#langs button').forEach(function(b){ b.onclick = function(){ lang = b.getAttribute('data-l'); try { localStorage.setItem('msw_lang', lang); } catch(e){} paint(); }; });
+  function device(){
+    var d = ''; try { d = localStorage.getItem('mw_device') || ''; } catch(e){}
+    if (!d) { d = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); try { localStorage.setItem('mw_device', d); } catch(e){} }
+    return d;
+  }
+  var code = (new URLSearchParams(location.search).get('c') || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '');
+  /* the code stays on this phone for the booking and driver sign-up pages (the server decides what it is worth) */
+  function keep(){ try { localStorage.setItem('mw_partner', JSON.stringify({ code: code, at: Date.now() })); } catch(e){} }
+  paint();
+  if (!code) { $('loading').classList.add('hide'); $('bad').classList.remove('hide'); return; }
+  fetch(API + '/api/partners/public/' + encodeURIComponent(code)).then(function(r){ if (!r.ok) throw new Error('bad'); return r.json(); })
+    .then(function(d){ P = d; code = d.code; keep(); $('pname').textContent = d.name; if (d.discount_pct > 0) $('gift').classList.remove('hide');
+      $('loading').classList.add('hide'); $('main').classList.remove('hide'); paint(); })
+    .catch(function(){ $('loading').classList.add('hide'); $('bad').classList.remove('hide'); });
+
+  $('bRide').onclick = function(){ $('rideBox').classList.remove('hide'); $('phone').focus(); };
+  $('bDrive').onclick = function(){ keep(); location.href = '../driver-register.html?partner=' + encodeURIComponent(code); };
+  function say(m, ok){ var e = $('msg'); e.className = 'msg ' + (ok ? 'ok' : 'err'); e.textContent = m; }
+  $('go').onclick = function(){
+    var d = String($('phone').value).replace(/\D/g, '').replace(/^509/, '');
+    if (d.length !== 8) { say(t('bad_phone')); return; }
+    var phone = '+509' + d;
+    $('go').disabled = true;
+    fetch(API + '/api/partners/claim', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone: phone, code: code, device_id: device(), source: 'qr' }) })
+      .then(function(r){ return r.json().then(function(j){ return { ok: r.ok, j: j }; }); })
+      .then(function(x){
+        if (!x.ok) throw new Error('net');
+        try { localStorage.setItem('msw_phone', d); } catch(e){}
+        var s = x.j.status, pct = x.j.discount_pct || 0;
+        say(s === 'linked' ? (pct ? t('linked_gift').replace('{p}', pct) : t('linked')) : (s === 'not_new' ? t('not_new') : t('already')), true);
+        setTimeout(function(){ location.href = '../index.html?partner=' + encodeURIComponent(code); }, 1400);
+      })
+      .catch(function(){ say(t('net')); $('go').disabled = false; });
+  };
+})();
+</script>
+</body>
+</html>

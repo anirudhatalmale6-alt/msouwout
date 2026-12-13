@@ -280,6 +280,11 @@ a{text-decoration:none;color:inherit}
 .opt-label{font-size:.72rem;font-weight:800;color:var(--text-muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px}
 
 .vehicle-toggle{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:20px}
+/* restored categories (Dec 2026): Premium + Blende, shown only when the server says so */
+.vt-btn{position:relative}
+.vt-btn .vt-badge{position:absolute;top:6px;right:6px;font-size:.58rem;font-weight:800;color:#fff;padding:2px 6px;border-radius:99px;letter-spacing:.03em}
+.vt-btn.vt-off{opacity:.55;cursor:not-allowed;background:#F8FAFC}
+.vt-btn.hidden{display:none}
 .vt-btn{
   padding:16px 12px;border-radius:var(--radius);border:2px solid var(--border);
   background:var(--white);text-align:center;transition:all .2s;cursor:pointer;
@@ -1010,6 +1015,21 @@ body.capacitor-native input,body.capacitor-native textarea{-webkit-user-select:t
         <span class="vt-name" data-i18n="car_name">Machin</span>
         <span class="vt-price" data-i18n="car_price">Konfortab, AC</span>
       </div>
+      <!-- Restored from MyPlopPlop April 2026 (703abd6): Premium (SUV, from 500) and Blende (armoured, from 1500, VIP).
+           Hidden until GET /api/rides/categories says: Premium only while an approved Premium driver is online,
+           Blende shown as "coming soon" and not bookable until it is opened to the public. -->
+      <div class="vt-btn hidden" onclick="selectVehicle('premium',this)" id="vPremium">
+        <span class="vt-badge" style="background:#1D3557">PREMIUM</span>
+        <span class="vt-icon">&#128665;</span>
+        <span class="vt-name">Premium</span>
+        <span class="vt-price"><span data-i18n="cat_from">Depi</span> <b id="minPremium">500</b> HTG &middot; SUV</span>
+      </div>
+      <div class="vt-btn vt-off hidden" onclick="blendeInfo()" id="vBlende">
+        <span class="vt-badge" style="background:#b8860b">VIP</span>
+        <span class="vt-icon">&#128737;&#65039;</span>
+        <span class="vt-name">Blende</span>
+        <span class="vt-price"><span data-i18n="cat_from">Depi</span> <b id="minBlende">1500</b> HTG &middot; <span data-i18n="cat_soon">Talè konsa</span></span>
+      </div>
     </div>
 
     <!-- 🛑 ALE-RETOU IS HIDDEN FOR LAUNCH, not deleted.
@@ -1069,6 +1089,11 @@ body.capacitor-native input,body.capacitor-native textarea{-webkit-user-select:t
           <span>&#10052;&#65039; <span data-i18n="ac_label">A/C (Klimatizasyon)</span></span>
           <span style="font-weight:800">+5%</span>
         </div>
+        <!-- Dec 2026: a partner's first-ride discount (10% of the ride fare, never DASH), checked by the server -->
+        <div class="fm-row" id="fareDiscRow" style="display:none;color:#15803D">
+          <span>&#127873; <span id="fareDiscLabel"></span></span>
+          <span style="font-weight:800" id="fareDiscAmt"></span>
+        </div>
         <div class="fm-dash"><span>&#128737;&#65039;</span> <span data-i18n="dash_included">Pwoteksyon DASH enkli</span></div>
         <!-- ⛔ "Se egzakteman pri sa a chofè a ap wè" removed. Jeffery, 30 Sep:
                "We don't need to explain our internal pricing relationship to
@@ -1084,6 +1109,18 @@ body.capacitor-native input,body.capacitor-native textarea{-webkit-user-select:t
     </div>
 
     <div id="extrasContainer" style="margin:12px 0 6px"></div>
+
+    <!-- Dec 2026: a partner code (car wash, radio, influencer...) heard or seen somewhere. -->
+    <div id="codeBox" style="margin:4px 0 16px">
+      <button type="button" id="codeToggle" onclick="toggleCode()" style="background:none;border:0;color:var(--blue);font-weight:800;font-size:.84rem;cursor:pointer;padding:4px 0;font-family:inherit">&#127903;&#65039; <span data-i18n="code_q">Ou gen yon kòd?</span></button>
+      <div id="codeRow" style="display:none;margin-top:6px">
+        <div style="display:flex;gap:8px">
+          <input type="text" id="partnerCode" autocomplete="off" autocapitalize="characters" maxlength="40" data-i18n-placeholder="code_ph" placeholder="Egz: RADIO-VISION" style="flex:1;min-height:46px;border:2px solid var(--border);border-radius:12px;padding:10px 12px;font-size:.95rem;font-family:inherit;text-transform:uppercase">
+          <button type="button" onclick="applyCode(true)" style="min-height:46px;border:0;border-radius:12px;padding:0 16px;background:var(--blue);color:#fff;font-weight:800;font-family:inherit;cursor:pointer" data-i18n="code_apply">Aplike</button>
+        </div>
+        <div id="codeMsg" style="font-size:.8rem;font-weight:700;margin-top:6px"></div>
+      </div>
+    </div>
 
     <!-- How she intends to pay, asked while she is ordering.
          She went looking for MonCash here on 18 Sep and there was nothing:
@@ -1388,8 +1425,116 @@ var PRICING={
   commission_rate:0.20,               /* MsouWout 20% / driver 80% (client 2026-07-17) */
   dash_rider:12.5, dash_driver:12.5,  /* DASH protection: flat 12.50 each side */
   ac_surcharge:0.05,                  /* car with A/C = +5% (client 2026-07-28) */
-  road_factor:1.30                    /* straight-line distance -> approx road distance */
+  /* Premium / Blende: April's starting prices are the minimums; distance as Machin (all from the server) */
+  premium:{ base:200, per_km:60, min:500, surge:{peak_traffic:0.15, night:0.15, demand:0.25, rain:0.25}, extras:null },
+  blende:{ base:200, per_km:60, min:1500, surge:{peak_traffic:0.15, night:0.15, demand:0.25, rain:0.25}, extras:null },
+  road_factor:1.30,                   /* straight-line distance -> approx road distance */
+  adjust:0                            /* console "fare adjustment" (0.15 = +15%), read from the server */
 };
+
+/* ═══ THE FARE TABLE COMES FROM THE SERVER (Dec 2026) ═════════════════════
+   The numbers above are only a fallback for a dead connection. The live ones
+   are whatever Jennifer set in the console (GET /api/pricing), so a change
+   there reaches this page - and the app, which loads this page - without a
+   deploy. The server prices every booking with the same table and refuses a
+   fare that does not match, so this page can never charge an old price. */
+function applyServerPricing(c){
+  if(!c||typeof c!=='object') return false;
+  function n(v,d){v=Number(v);return isFinite(v)?v:d;}
+  var m=PRICING.moto, k=PRICING.car;
+  m.base=n(c.base_fare_moto,m.base); m.per_km=n(c.price_per_km_moto,m.per_km); m.min=n(c.minimum_fare_moto,m.min);
+  k.base=n(c.base_fare_car,k.base); k.per_km=n(c.price_per_km_car,k.per_km); k.min=n(c.minimum_fare_car,k.min);
+  m.per_min=n(c.waiting_per_min_moto,m.per_min); k.per_min=n(c.waiting_per_min_car,k.per_min);
+  m.waiting_free=k.waiting_free=n(c.waiting_free_min,m.waiting_free);
+  m.surge={peak_traffic:n(c.surge_peak_moto,m.surge.peak_traffic),night:n(c.surge_night_moto,m.surge.night),
+           demand:n(c.surge_demand_moto,m.surge.demand),rain:n(c.surge_rain_moto,m.surge.rain)};
+  k.surge={peak_traffic:n(c.surge_peak_car,k.surge.peak_traffic),night:n(c.surge_night_car,k.surge.night),
+           demand:n(c.surge_demand_car,k.surge.demand),rain:n(c.surge_rain_car,k.surge.rain)};
+  m.extras.forEach(function(e){ if(e.key==='extra_passenger'){e.amt=n(c.extra_passenger_fee_moto,e.amt);e.max=n(c.extra_passenger_max_moto,e.max);} });
+  k.extras.forEach(function(e){
+    if(e.key==='extra_passenger'){e.amt=n(c.extra_passenger_fee_car,e.amt);e.max=n(c.extra_passenger_max_car,e.max);}
+    if(e.key==='extra_stop') e.amt=n(c.extra_stop_fee_car,e.amt);
+    if(e.key==='luggage') e.amt=n(c.luggage_fee_car,e.amt);
+  });
+  PRICING.commission_rate=n(c.commission_rate,PRICING.commission_rate);
+  PRICING.dash_rider=n(c.dash_fee_rider,PRICING.dash_rider); PRICING.dash_driver=n(c.dash_fee_driver,PRICING.dash_driver);
+  PRICING.ac_surcharge=n(c.ac_surcharge,PRICING.ac_surcharge);
+  PRICING.road_factor=n(c.road_factor,PRICING.road_factor);
+  PRICING.adjust=n(c.ride_fare_adjust_pct,0);
+  ['premium','blende'].forEach(function(cat){ var q=PRICING[cat];
+    q.base=n(c['base_fare_'+cat],q.base); q.per_km=n(c['price_per_km_'+cat],q.per_km); q.min=n(c['minimum_fare_'+cat],q.min);
+    q.surge=k.surge; });
+  return true;
+}
+/* ═══ PARTNER CODE + FIRST-RIDE DISCOUNT (Dec 2026) ═════════════════════
+   The code comes from the partner's QR page (kept on this phone), the link
+   (?partner=), or typed here. The SERVER decides whether the 10% applies (new
+   number, first ride, once per number and per phone) - this only shows what
+   the server said, so the price she sees is the price she pays. */
+var _disc=null;
+function mwDevice(){ var d=''; try{ d=localStorage.getItem('mw_device')||''; }catch(e){}
+  if(!d){ d='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,10); try{ localStorage.setItem('mw_device',d); }catch(e){} } return d; }
+function mwPartnerCode(){
+  var typed=(document.getElementById('partnerCode')||{}).value||''; typed=String(typed).trim().toUpperCase().replace(/[^A-Z0-9-]/g,'');
+  if(typed) return typed;
+  var u=(new URLSearchParams(location.search).get('partner')||'').trim().toUpperCase().replace(/[^A-Z0-9-]/g,'');
+  if(u) return u;
+  try{ var m=JSON.parse(localStorage.getItem('mw_partner')||'null'); if(m&&m.code&&Date.now()-m.at<30*86400000) return m.code; }catch(e){}
+  return '';
+}
+function toggleCode(){ var r=document.getElementById('codeRow'); r.style.display=r.style.display==='none'?'block':'none'; if(r.style.display==='block') document.getElementById('partnerCode').focus(); }
+function applyCode(loud){
+  var ph=(document.getElementById('rPhone')||{}).value||localStorage.getItem('msw_phone')||'';
+  var code=mwPartnerCode(), msg=document.getElementById('codeMsg');
+  var digits=String(ph).replace(/\D/g,'');
+  if(!code&&!digits){ _disc=null; updateFare(); return; }
+  if(loud&&digits.length<8){ if(msg){msg.style.color='#B45309';msg.textContent=t('code_need_phone');} document.getElementById('rPhone').focus(); return; }
+  var q='?device_id='+encodeURIComponent(mwDevice())+(digits?'&phone='+encodeURIComponent(mswPhone(ph)):'')+(code?'&code='+encodeURIComponent(code):'');
+  apiFetch(API_URL+'/api/partners/discount'+q).then(function(r){return r.json()}).then(function(d){
+    _disc=(d&&d.eligible)?{pct:d.pct,name:d.partner_name||''}:null;
+    if(msg&&(loud||document.getElementById('codeRow').style.display!=='none')){
+      if(d&&d.eligible){ msg.style.color='#15803D'; msg.textContent=t('code_ok').replace('{p}',d.pct).replace('{n}',d.partner_name||''); }
+      else { msg.style.color='#B45309'; msg.textContent=t('code_'+((d&&d.reason)||'bad_code'))||t('code_bad_code'); }
+    }
+    updateFare();
+  }).catch(function(){});
+}
+(function(){ var c=(new URLSearchParams(location.search).get('partner')||''); var ph=document.getElementById('rPhone');
+  if(ph) ph.addEventListener('change',function(){ applyCode(false); });
+  setTimeout(function(){ if(c){ var pc=document.getElementById('partnerCode'); if(pc){ pc.value=c.toUpperCase(); } }
+    if(mwPartnerCode()||localStorage.getItem('msw_phone')) applyCode(false); }, 400); })();
+
+/* Which categories the server offers right now (Premium only while an approved Premium driver is online). */
+var _catsLoaded=false;
+function fetchCategories(){
+  try{
+    apiFetch(API_URL+'/api/rides/categories').then(function(r){return r.json()}).then(function(d){
+      var by={}; ((d&&d.categories)||[]).forEach(function(c){by[c.key]=c;});
+      var pr=document.getElementById('vPremium'), bl=document.getElementById('vBlende');
+      if(pr){ var okP=by.premium&&by.premium.bookable; pr.classList.toggle('hidden',!okP);
+        if(by.premium) document.getElementById('minPremium').textContent=by.premium.min_fare;
+        if(!okP&&rideCat==='premium'){ selectVehicle('car',document.getElementById('vCar')); } }
+      if(bl){ bl.classList.toggle('hidden',!by.blende); if(by.blende) document.getElementById('minBlende').textContent=by.blende.min_fare; }
+      _catsLoaded=true;
+    }).catch(function(){});
+  }catch(e){}
+}
+function blendeInfo(){ alert(t('blende_info')); }
+var _pricingLoaded=false;
+function fetchPricing(cb){
+  try{
+    apiFetch(API_URL+'/api/pricing').then(function(r){return r.json()}).then(function(d){
+      if(applyServerPricing(d&&d.config)){
+        _pricingLoaded=true;
+        /* the checkbox labels carry the amounts - rebuild them only while nothing is ticked */
+        var any=false; for(var k in selectedExtras){any=true;break;}
+        if(!any&&typeof renderExtras==='function') renderExtras();
+        if(typeof updateFare==='function') updateFare();
+      }
+      if(cb) cb(true);
+    }).catch(function(){ if(cb) cb(false); });
+  }catch(e){ if(cb) cb(false); }
+}
 var selectedExtras={};                /* key -> amount, for the current vehicle */
 var _rideDistanceKm=null;             /* set after geocoding pickup+dropoff */
 var _geoCache={};
@@ -1687,6 +1832,14 @@ function haversineKm(a,b){
   return R*2*Math.atan2(Math.sqrt(s),Math.sqrt(1-s));
 }
 var vehicleType='moto';
+/* the category she chose: moto | car | premium | blende. vehicleType stays 'moto'/'car' (a Premium is a car
+   for A/C, extras and extra passengers); the fare table follows the category. */
+var rideCat='moto';
+function curVP(){
+  var q=PRICING[rideCat];
+  if(rideCat==='premium'||rideCat==='blende'){ q.extras=PRICING.car.extras; q.per_min=PRICING.car.per_min; q.waiting_free=PRICING.car.waiting_free; q.note_i18n=PRICING.car.note_i18n; return q; }
+  return vehicleType==='car'?PRICING.car:PRICING.moto;
+}
 var timeMode='now';
 var tripType='oneway';
 var _lastRideFare=0;
@@ -1769,6 +1922,9 @@ var T={
     vtype_label:'KALITE MACHIN',
     moto_price:'Pi rapid, pi abodab',
     car_name:'Machin',
+    cat_from:'Depi', cat_soon:'Talè konsa',
+    blende_info:'Blende (machin blende, VIP) ap vini talè konsa. Se sou rezèvasyon sèlman, lè tout sètifikasyon ak sekirite yo konfime.',
+    code_q:'Ou gen yon kòd?', code_ph:'Egz: RADIO-VISION', code_apply:'Aplike', code_ok:'✅ Kòd {n}: {p}% rabè sou premye kous ou.', code_bad_code:'Kòd sa a pa egziste oswa li pa aktif.', code_not_first_ride:'Rabè a se pou premye kous sèlman: nimewo sa a deja fè kous.', code_already_used:'Rabè premye kous la deja itilize.', code_device_used:'Rabè a deja itilize sou telefòn sa a.', code_other_partner:'Nimewo ou deja anrejistre ak yon lòt patnè.', code_no_discount:'Kòd la anrejistre (pa gen rabè ak kòd sa a).', code_no_partner:'', code_need_phone:'Mete nimewo telefòn ou anba a anvan.', disc_line:'Rabè premye kous ({p}%)',
     car_price:'Konfortab, AC',
     when_label:'KI LE',
     triptype_label:'TIP KOUS',trip_oneway:'Sèl ale',trip_round:'Ale-retou',
@@ -1918,6 +2074,9 @@ var T={
     vtype_label:'TYPE DE VÉHICULE',
     moto_price:'Plus rapide, plus abordable',
     car_name:'Voiture',
+    cat_from:'Dès', cat_soon:'Bientôt',
+    blende_info:'Blindé (véhicule blindé, VIP) arrive bientôt. Uniquement sur réservation, une fois les certifications et la sécurité confirmées.',
+    code_q:'Vous avez un code ?', code_ph:'Ex : RADIO-VISION', code_apply:'Appliquer', code_ok:'✅ Code {n} : {p}% de réduction sur votre première course.', code_bad_code:'Ce code n\'existe pas ou n\'est pas actif.', code_not_first_ride:'La réduction est pour la première course seulement : ce numéro a déjà voyagé.', code_already_used:'La réduction de première course est déjà utilisée.', code_device_used:'La réduction a déjà été utilisée sur ce téléphone.', code_other_partner:'Votre numéro est déjà enregistré avec un autre partenaire.', code_no_discount:'Code enregistré (pas de réduction avec ce code).', code_no_partner:'', code_need_phone:'Entrez d\'abord votre numéro de téléphone ci-dessous.', disc_line:'Réduction 1re course ({p}%)',
     car_price:'Confortable, AC',
     when_label:'QUAND',
     triptype_label:'TYPE DE COURSE',trip_oneway:'Aller simple',trip_round:'Aller-retour',
@@ -2067,6 +2226,9 @@ var T={
     vtype_label:'VEHICLE TYPE',
     moto_price:'Faster, more affordable',
     car_name:'Car',
+    cat_from:'From', cat_soon:'Coming soon',
+    blende_info:'Blende (armoured vehicle, VIP) is coming soon. Reservation only, once certification and security are confirmed.',
+    code_q:'Have a code?', code_ph:'e.g. RADIO-VISION', code_apply:'Apply', code_ok:'✅ Code {n}: {p}% off your first ride.', code_bad_code:'This code does not exist or is not active.', code_not_first_ride:'The discount is for the first ride only: this number has already ridden.', code_already_used:'The first-ride discount has already been used.', code_device_used:'The discount has already been used on this phone.', code_other_partner:'Your number is already registered with another partner.', code_no_discount:'Code registered (no discount with this code).', code_no_partner:'', code_need_phone:'Enter your phone number below first.', disc_line:'First-ride discount ({p}%)',
     car_price:'Comfortable, AC',
     when_label:'WHEN',
     triptype_label:'TRIP TYPE',trip_oneway:'One-way',trip_round:'Round trip',
@@ -2216,6 +2378,9 @@ var T={
     vtype_label:'TIPO DE VEHÍCULO',
     moto_price:'Más rápido, más económico',
     car_name:'Carro',
+    cat_from:'Desde', cat_soon:'Pronto',
+    blende_info:'Blindado (vehículo blindado, VIP) llega pronto. Solo con reserva, una vez confirmadas las certificaciones y la seguridad.',
+    code_q:'¿Tienes un código?', code_ph:'Ej: RADIO-VISION', code_apply:'Aplicar', code_ok:'✅ Código {n}: {p}% de descuento en tu primer viaje.', code_bad_code:'Este código no existe o no está activo.', code_not_first_ride:'El descuento es solo para el primer viaje: este número ya viajó.', code_already_used:'El descuento del primer viaje ya se usó.', code_device_used:'El descuento ya se usó en este teléfono.', code_other_partner:'Tu número ya está registrado con otro socio.', code_no_discount:'Código registrado (sin descuento con este código).', code_no_partner:'', code_need_phone:'Primero escribe tu número de teléfono abajo.', disc_line:'Descuento 1er viaje ({p}%)',
     car_price:'Cómodo, AC',
     when_label:'CUÁNDO',
     triptype_label:'TIPO DE VIAJE',trip_oneway:'Solo ida',trip_round:'Ida y vuelta',
@@ -2307,6 +2472,7 @@ var T_RIDE_LIVE={
      rl_call:'Rele chofe a',
      rl_share:'Voye kat la bay fanmi w',
      rl_share_msg:'M nan yon kous MsouWout kounye a ak {driver} ({plate}). Ou ka swiv mwen an dirèk sou kat la: {url}',
+     price_changed_msg:'Pri a chanje. Nouvo pri a se {p} HTG (avèk DASH). Tcheke l epi konfime ankò.',
      rl_failed:'Nou pa ka voye demann nan kounye a. Ekri nou sou WhatsApp epi n ap jwenn yon chofe pou ou.',
      rl_expired:'Pa gen chofe ki pran kous la. Nou fenmen demann nan — ou mèt mande yon lòt kous kounye a, oswa ekri nou sou WhatsApp.',
      lm_label:'📍 Repe pou chofe a (opsyonel)',
@@ -2358,6 +2524,7 @@ var T_RIDE_LIVE={
      rl_call:'Appeler le chauffeur',
      rl_share:'Envoyer la carte à ma famille',
      rl_share_msg:'Je suis en course MsouWout avec {driver} ({plate}). Suivez-moi en direct sur la carte : {url}',
+     price_changed_msg:'Le prix a changé. Le nouveau prix est {p} HTG (DASH inclus). Vérifiez-le et confirmez à nouveau.',
      rl_failed:'Nous ne pouvons pas envoyer la demande maintenant. Ecrivez-nous sur WhatsApp et nous vous trouverons un chauffeur.',
      rl_expired:"Aucun chauffeur n'a pris la course. Nous avons ferme la demande — vous pouvez en commander une autre maintenant, ou nous ecrire sur WhatsApp.",
      lm_label:'📍 Repere pour le chauffeur (facultatif)',
@@ -2409,6 +2576,7 @@ var T_RIDE_LIVE={
      rl_call:'Call the driver',
      rl_share:'Send the map to my family',
      rl_share_msg:'I am on a MsouWout ride with {driver} ({plate}). Follow me live on the map: {url}',
+     price_changed_msg:'The price changed. The new price is {p} HTG (DASH included). Please check it and confirm again.',
      rl_failed:'We cannot send the request right now. Message us on WhatsApp and we will find you a driver.',
      rl_expired:'No driver took the ride. We closed the request — you can order another one now, or message us on WhatsApp.',
      lm_label:'📍 Landmark for the driver (optional)',
@@ -2460,6 +2628,7 @@ var T_RIDE_LIVE={
      rl_call:'Llamar al conductor',
      rl_share:'Enviar el mapa a mi familia',
      rl_share_msg:'Estoy en un viaje MsouWout con {driver} ({plate}). Sígueme en vivo en el mapa: {url}',
+     price_changed_msg:'El precio cambió. El nuevo precio es {p} HTG (DASH incluido). Revíselo y confirme de nuevo.',
      rl_failed:'No podemos enviar la solicitud ahora. Escribenos por WhatsApp y te buscamos un conductor.',
      rl_expired:'Ningun conductor tomo el viaje. Cerramos la solicitud — puedes pedir otro ahora, o escribirnos por WhatsApp.',
      lm_label:'📍 Referencia para el conductor (opcional)',
@@ -3060,7 +3229,7 @@ function computeDistanceThenFare(){
 
 /* Build the vehicle-specific extra-charge checkboxes (moto: extra passenger; car: stop, luggage) */
 function renderExtras(){
-  var vp=vehicleType==='car'?PRICING.car:PRICING.moto;
+  var vp=curVP();
   selectedExtras={};
   var c=document.getElementById('extrasContainer');
   if(!c) return;
@@ -3115,12 +3284,12 @@ function onExtraToggle(cb){
 /* How many extra passengers this vehicle may carry. One on a moto - "MOTO
    CAPACITY is 2 passengers" - and three in a car. */
 function paxMax(){
-  var vp=vehicleType==='car'?PRICING.car:PRICING.moto;
+  var vp=curVP();
   var e=(vp.extras||[]).filter(function(x){return x.key==='extra_passenger'})[0];
   return (e&&e.max)||1;
 }
 function paxFee(){
-  var vp=vehicleType==='car'?PRICING.car:PRICING.moto;
+  var vp=curVP();
   var e=(vp.extras||[]).filter(function(x){return x.key==='extra_passenger'})[0];
   return (e&&e.amt)||0;
 }
@@ -3189,6 +3358,9 @@ function goBack(){showStep(1)}
 
 /* STEP 2 — vehicle & time selection */
 function selectVehicle(type,el){
+  if(type==='blende'){ blendeInfo(); return; }
+  rideCat=(type==='premium')?'premium':(type==='car'?'car':'moto');
+  type=(rideCat==='moto')?'moto':'car';
   vehicleType=type;
   document.querySelectorAll('.vt-btn').forEach(function(b){b.classList.remove('sel')});
   el.classList.add('sel');
@@ -3253,7 +3425,7 @@ var surgeIcons={peak_traffic:'&#128663;',night:'&#127769;',rain:'&#127783;&#6503
 /* Fare per client spec: Base + (KM × Rate), × surge, floored at minimum, + extras.
    Then DASH (+12.50 rider) and commission/driver split. */
 function updateFare(){
-  var vp=vehicleType==='car'?PRICING.car:PRICING.moto;
+  var vp=curVP();
   var s=currentSurge(vp);
   var known=(_rideDistanceKm!=null);
   var distKm=known?_rideDistanceKm:3;          // fallback ~3km if geocoding failed
@@ -3261,6 +3433,10 @@ function updateFare(){
   var fare=vp.base+distKm*vp.per_km;
   fare=fare*s.mult;
   if(fare<vp.min) fare=vp.min;
+  /* ⚠️ Same order as the server (pricing.rawFare): surge, minimum, THEN the
+     console's fare adjustment, THEN A/C. Change one, change the other, or the
+     server refuses a fare the passenger was shown. */
+  if(PRICING.adjust&&(rideCat==='moto'||rideCat==='car')) fare=fare*(1+PRICING.adjust);
   var acEl=document.getElementById('acToggle');
   var acOn=vehicleType==='car'&&acEl&&acEl.checked;
   if(acOn) fare=fare*(1+PRICING.ac_surcharge);   // car with A/C = +5%
@@ -3268,7 +3444,13 @@ function updateFare(){
   var extra=0; for(var ek in selectedExtras) extra+=selectedExtras[ek];
   var trip=(tripType==='round')?2:1;           // round trip = both legs
   var rideFare=(fare+extra)*trip;
-  var finalAmt=rideFare+PRICING.dash_rider;     // rider pays fare + their DASH half only
+  /* a partner's first-ride discount: % of the RIDE FARE only (not extras, not DASH) - same rule as the server */
+  var discAmt=(_disc&&_disc.pct>0)?Math.round(fare*trip*_disc.pct/100):0;
+  var finalAmt=rideFare-discAmt+PRICING.dash_rider;     // rider pays fare (- first-ride discount) + their DASH half only
+  var dr=document.getElementById('fareDiscRow');
+  if(dr){ dr.style.display=discAmt>0?'flex':'none';
+    if(discAmt>0){ document.getElementById('fareDiscLabel').textContent=t('disc_line').replace('{p}',_disc.pct)+(_disc.name?' · '+_disc.name:'');
+      document.getElementById('fareDiscAmt').textContent='-'+discAmt+' HTG'; } }
   _lastRideFare=rideFare;                       // remembered for submit
 
   /* 20 Sep - Jeffery: "when they put the address wrong it gives a price".
@@ -3371,6 +3553,10 @@ function fetchSurge(){
 }
 fetchSurge();
 setInterval(fetchSurge,300000);
+fetchPricing();
+setInterval(fetchPricing,300000);
+fetchCategories();
+setInterval(fetchCategories,60000);
 
 /* STEP 2 — submit ride */
 /* The payment chooser on the order screen.
@@ -3632,19 +3818,25 @@ function doSubmitRide(name,phone){
     customer_phone:mswPhone(phone),
     customer_name:name||'',
     ride_type:(vehicleType==='car'?'car':'moto'),
+    ride_category:rideCat,
     /* The landmark rides along with the pickup line, because that is the one
        field the driver is guaranteed to read on his phone. */
     pickup:pickupEl.value.trim()+(landmarkText()?' ('+landmarkText()+')':''),
     dropoff:dropEl.value.trim(),
     /* Send the fare she was actually shown, so the driver is offered the same
        number she agreed to. */
-    price:_lastRideFare||undefined,
+    price:(_srvPrice||_lastRideFare)||undefined,
     distance_km:(_rideDistanceKm!=null?_rideDistanceKm*trip:undefined),
     /* Her actual choice, not a hardcoded 'cash'. This was pinned to cash, so
        the ride always recorded cash however she paid - and the driver's card
        always said COLLECT. */
     payment_method:chosenPayMethod||'',
     acRequested:wantAC,
+    /* the server prices the ride itself and needs every choice that changes it */
+    extras:{extra_stop:!!selectedExtras.extra_stop,luggage:!!selectedExtras.luggage},
+    fare_v:2,
+    partner_code:mwPartnerCode()||undefined,
+    device_id:mwDevice(),
     tripType:tripType,
     roundTrip:(tripType==='round'),
     medical_protection:true,
@@ -3689,6 +3881,21 @@ function doSubmitRide(name,phone){
   }).then(function(r){return r.json().then(function(d){return {ok:r.ok,d:d}})}).then(function(res){
     /* 4 Nov 2026: a time the server will not schedule (too soon / too far) is HER choice to fix, not a lost order */
     if(!res.ok&&res.d&&/^schedule_/.test(res.d.code||'')){ showStep(2); setTimeout(function(){alert(res.d.error);},50); return; }
+    /* The server's fare is different from the one shown (the surge moved, or the
+       fares were changed in the console): show HER the server's figure and let
+       her confirm it. Nothing is booked until she does. */
+    if(!res.ok&&res.d&&(res.d.code==='no_category_driver'||res.d.code==='category_unavailable')){
+      fetchCategories(); showStep(2); setTimeout(function(){alert(res.d.error);},50); return;
+    }
+    if(!res.ok&&res.d&&(res.d.code==='price_changed'||res.d.code==='price_below_fare')&&res.d.server_price>0){
+      fetchSurge(); fetchPricing();
+      _lastRideFare=Number(res.d.server_price); _srvPrice=_lastRideFare;
+      var pe=document.getElementById('farePrice');
+      if(pe) pe.textContent=Math.round(_lastRideFare+PRICING.dash_rider)+' HTG';
+      showStep(2);
+      setTimeout(function(){alert(t('price_changed_msg').replace('{p}',Math.round(_lastRideFare+PRICING.dash_rider)));},50);
+      return;
+    }
     if(!res.ok||!(res.d.ride_id||res.d.id)){throw new Error(res.d.error||'rejected');}
     var d=res.d;
     rideData.id=d.ride_id||d.id;
@@ -3797,7 +4004,9 @@ function bookingKey(){
   }
   return _bookingKey;
 }
-function newBookingKey(){ _bookingKey = null; }
+function newBookingKey(){ _bookingKey = null; _srvPrice = 0; }
+/* the server's fare she confirmed after a price_changed answer, for this booking attempt */
+var _srvPrice = 0;
 
 function saveActiveRide(){
   try{
