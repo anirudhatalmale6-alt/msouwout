@@ -1024,11 +1024,11 @@ body.capacitor-native input,body.capacitor-native textarea{-webkit-user-select:t
         <span class="vt-name">Premium</span>
         <span class="vt-price"><span data-i18n="cat_from">Depi</span> <b id="minPremium">500</b> HTG &middot; SUV</span>
       </div>
-      <div class="vt-btn vt-off hidden" onclick="blendeInfo()" id="vBlende">
+      <div class="vt-btn vt-off hidden" onclick="selectVehicle('blende',this)" id="vBlende">
         <span class="vt-badge" style="background:#b8860b">VIP</span>
         <span class="vt-icon">&#128737;&#65039;</span>
         <span class="vt-name">Blende</span>
-        <span class="vt-price"><span data-i18n="cat_from">Depi</span> <b id="minBlende">1500</b> HTG &middot; <span data-i18n="cat_soon">Talè konsa</span></span>
+        <span class="vt-price"><span data-i18n="cat_from">Depi</span> <b id="minBlende">1500</b> HTG<span id="blendeSoon"> &middot; <span data-i18n="cat_soon">Talè konsa</span></span></span>
       </div>
     </div>
 
@@ -1514,7 +1514,11 @@ function fetchCategories(){
       if(pr){ var okP=by.premium&&by.premium.bookable; pr.classList.toggle('hidden',!okP);
         if(by.premium) document.getElementById('minPremium').textContent=by.premium.min_fare;
         if(!okP&&rideCat==='premium'){ selectVehicle('car',document.getElementById('vCar')); } }
-      if(bl){ bl.classList.toggle('hidden',!by.blende); if(by.blende) document.getElementById('minBlende').textContent=by.blende.min_fare; }
+      /* 13 Dec: Blende selectable only while bookable (public + an approved Blende driver online); otherwise "on request" info */
+      if(bl){ bl.classList.toggle('hidden',!by.blende); if(by.blende) document.getElementById('minBlende').textContent=by.blende.min_fare;
+        window._blendeOk=!!(by.blende&&by.blende.bookable); bl.classList.toggle('vt-off',!window._blendeOk);
+        var bs=document.getElementById('blendeSoon'); if(bs) bs.style.display=window._blendeOk?'none':'';
+        if(!window._blendeOk&&rideCat==='blende'){ selectVehicle('car',document.getElementById('vCar')); } }
       _catsLoaded=true;
     }).catch(function(){});
   }catch(e){}
@@ -3358,8 +3362,8 @@ function goBack(){showStep(1)}
 
 /* STEP 2 — vehicle & time selection */
 function selectVehicle(type,el){
-  if(type==='blende'){ blendeInfo(); return; }
-  rideCat=(type==='premium')?'premium':(type==='car'?'car':'moto');
+  if(type==='blende'&&!window._blendeOk){ blendeInfo(); return; }
+  rideCat=(type==='premium'||type==='blende')?type:(type==='car'?'car':'moto');
   type=(rideCat==='moto')?'moto':'car';
   vehicleType=type;
   document.querySelectorAll('.vt-btn').forEach(function(b){b.classList.remove('sel')});
