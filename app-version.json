@@ -1,0 +1,5 @@
+{
+  "_note": "Raise latestBuild (and minBuild to force it) after a new version is LIVE in the store: every older app then shows the update prompt. Android 1.1.5 = build 10.",
+  "android": { "latest": "1.1.5", "latestBuild": 10, "minBuild": 10, "url": "https://play.google.com/store/apps/details?id=com.haitibiznis.msouwout" },
+  "ios": { "latest": "", "latestBuild": 0, "minBuild": 0, "url": "https://apps.apple.com/app/id6782871856" }
+}

@@ -344,8 +344,63 @@
     document.head.appendChild(transStyle);
   }
 
+  // ═══════════════════════════════════════════
+  // UPDATE PROMPT (16 Dec 2026, Jeffery: "automatic update notification for drivers using outdated versions")
+  // The app reports its build; app-version.json (on msouwout.com) says the newest and the minimum build.
+  // Below the minimum: a screen that cannot be dismissed, with the store button. Below the newest: a banner,
+  // shown at most once a day. Every page of the app loads this file, so the check is everywhere.
+  // ═══════════════════════════════════════════
+  var UPD = {
+    ht: { t: 'Nouvo vèsyon MsouWout disponib', b: 'Mete aplikasyon an ajou pou w gen dènye fonksyon yo (tankou bouton "Disponib" pou chofè yo).', go: 'METE AJOU', later: 'Pita', must: 'Mizajou obligatwa', mb: 'Vèsyon aplikasyon ou an twò ansyen. Mete l ajou pou w ka kontinye travay.' },
+    fr: { t: 'Nouvelle version de MsouWout', b: 'Mettez l\u2019application à jour pour avoir les dernières fonctions (comme le bouton « Disponible » des chauffeurs).', go: 'METTRE À JOUR', later: 'Plus tard', must: 'Mise à jour obligatoire', mb: 'Votre version de l\u2019application est trop ancienne. Mettez-la à jour pour continuer.' },
+    en: { t: 'New MsouWout version available', b: 'Update the app to get the latest features (like the drivers\u2019 "Go online" button).', go: 'UPDATE', later: 'Later', must: 'Update required', mb: 'Your app version is too old. Please update it to keep working.' },
+    es: { t: 'Nueva versión de MsouWout', b: 'Actualiza la aplicación para tener las últimas funciones (como el botón «Disponible» de los choferes).', go: 'ACTUALIZAR', later: 'Más tarde', must: 'Actualización obligatoria', mb: 'Tu versión de la aplicación es demasiado antigua. Actualízala para continuar.' }
+  };
+  function updLang() {
+    var l = ''; try { l = localStorage.getItem('hb_lang') || localStorage.getItem('mw_lang') || ''; } catch (e) {}
+    l = (l || document.documentElement.lang || 'ht').slice(0, 2).toLowerCase();
+    return UPD[l] ? l : 'ht';
+  }
+  function showUpdate(mustUpdate, url) {
+    if (document.getElementById('mwUpdate')) return;
+    var T = UPD[updLang()];
+    var box = document.createElement('div'); box.id = 'mwUpdate';
+    box.setAttribute('role', mustUpdate ? 'alertdialog' : 'status');
+    box.style.cssText = mustUpdate
+      ? 'position:fixed;inset:0;z-index:2147483000;background:rgba(0,16,80,.96);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px;text-align:center;font-family:inherit'
+      : 'position:fixed;left:10px;right:10px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:2147483000;background:#00209F;color:#fff;border-radius:16px;padding:14px 14px 12px;box-shadow:0 12px 30px rgba(0,0,0,.35);font-family:inherit';
+    box.innerHTML = (mustUpdate ? '<div style="font-size:3rem;margin-bottom:10px">⬆️</div>' : '') +
+      '<b style="display:block;font-size:' + (mustUpdate ? '1.3rem' : '1rem') + ';margin-bottom:6px">' + (mustUpdate ? T.must : T.t) + '</b>' +
+      '<div style="font-size:.9rem;opacity:.92;line-height:1.4;margin-bottom:12px">' + (mustUpdate ? T.mb : T.b) + '</div>' +
+      '<div style="display:flex;gap:8px;justify-content:center">' +
+      '<button type="button" id="mwUpdGo" style="flex:' + (mustUpdate ? '0 0 auto' : '1') + ';padding:12px 22px;border:0;border-radius:12px;background:#D21034;color:#fff;font-weight:800;font-size:.95rem">' + T.go + '</button>' +
+      (mustUpdate ? '' : '<button type="button" id="mwUpdLater" style="padding:12px 16px;border:1px solid rgba(255,255,255,.5);border-radius:12px;background:transparent;color:#fff;font-weight:700">' + T.later + '</button>') +
+      '</div>';
+    document.body.appendChild(box);
+    document.getElementById('mwUpdGo').onclick = function () { window.open(url, '_system'); };
+    var later = document.getElementById('mwUpdLater');
+    if (later) later.onclick = function () { try { localStorage.setItem('mw_upd_later', String(Date.now())); } catch (e) {} box.remove(); };
+  }
+  function initUpdateCheck() {
+    var App = Capacitor.Plugins && Capacitor.Plugins.App;
+    if (!App || !App.getInfo) return;
+    var platform = (Capacitor.getPlatform && Capacitor.getPlatform()) || 'android';
+    Promise.all([App.getInfo(), fetch('/app-version.json', { cache: 'no-store' }).then(function (r) { return r.json(); })]).then(function (res) {
+      var info = res[0] || {}, cfg = (res[1] || {})[platform] || {};
+      var build = parseInt(info.build, 10) || 0;
+      try { window._mswApp = (info.version || '') + ' (' + build + ')'; } catch (e) {}
+      if (!build || !cfg.url) return;
+      if (cfg.minBuild && build < cfg.minBuild) return showUpdate(true, cfg.url);
+      if (cfg.latestBuild && build < cfg.latestBuild) {
+        var last = 0; try { last = parseInt(localStorage.getItem('mw_upd_later'), 10) || 0; } catch (e) {}
+        if (Date.now() - last > 20 * 3600 * 1000) showUpdate(false, cfg.url);
+      }
+    }).catch(function () {});
+  }
+
   // Initialize all native enhancements when DOM is ready
   function initAll() {
+    initUpdateCheck();
     injectNativeTabBar();
     initPullToRefresh();
     initNativeShare();

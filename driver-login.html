@@ -1163,7 +1163,8 @@ async function handleLogin(e){
     try{
       res=await fetch(API+'/api/drivers/login',{
         method:'POST',
-        headers:{'Content-Type':'application/json'},
+        /* 16 Dec: the app says which version it is (capacitor-bridge.js sets _mswApp), so the console can list old phones */
+        headers:Object.assign({'Content-Type':'application/json'},window._mswApp?{'X-MsouWout-App':window._mswApp}:{}),
         body:JSON.stringify({phone:fullPhone,pin:pin}),
         signal:_ac.signal
       });
